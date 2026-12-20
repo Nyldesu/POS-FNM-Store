@@ -3,7 +3,7 @@ import { allocate, priceSale, PricingLineInput } from './pricing';
 const line = (over: Partial<PricingLineInput> = {}): PricingLineInput => ({
   productId: 'p', name: 'Item', qty: 1, unitPriceCents: 1090, taxable: true, earnsPoints: true, ...over,
 });
-const loyalty = { pointsPerDollar: 1, pointsPerDollarOff: 100, maxRedeemPercent: 50, multiplier: 1 };
+const loyalty = { spendPerPointCents: 100, pointsPerDollarOff: 100, maxRedeemPercent: 50, multiplier: 1 };
 
 describe('allocate', () => {
   it('splits exactly and never exceeds a weight', () => {
@@ -59,6 +59,14 @@ describe('priceSale', () => {
     expect(r.pointsEarned).toBe(20);
     expect(r.pointsBonus).toBe(20);
     expect(r.taxCents).toBe(180);
+  });
+
+  it('earns 1 point per ₱10 with the default rule', () => {
+    const r = priceSale({ lines: [line({ unitPriceCents: 15000 })], gstRateBps: 0, pricesIncludeGst: true, loyalty: { ...loyalty, spendPerPointCents: 1000, pointsPerDollarOff: 10 } });
+    expect(r.pointsEarned).toBe(15); // ₱150 → 15 points
+    const r2 = priceSale({ lines: [line({ unitPriceCents: 15000 })], gstRateBps: 0, pricesIncludeGst: true, loyalty: { ...loyalty, spendPerPointCents: 1000, pointsPerDollarOff: 10 }, redeemPoints: 50 });
+    expect(r2.pointsDiscountCents).toBe(500); // 50 points → ₱5 off
+    expect(r2.pointsRedeemed).toBe(50);
   });
 
   it('never lets an amount discount go below zero', () => {

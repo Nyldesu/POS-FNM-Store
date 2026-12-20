@@ -55,7 +55,7 @@ const storeSchema = z.object({
 
 const loyaltySchema = z.object({
   enabled: z.boolean(),
-  pointsPerDollar: z.number().int().min(0).max(100),
+  spendPerPointCents: z.number().int().min(1).max(10_000_000), // spend this much (cents) for 1 point
   pointsPerDollarOff: z.number().int().min(1).max(100000),
   minRedeemPoints: z.number().int().min(0),
   maxRedeemPercent: z.number().int().min(0).max(100),

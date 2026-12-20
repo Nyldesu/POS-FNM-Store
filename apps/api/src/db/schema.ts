@@ -62,9 +62,10 @@ export const storeSettings = pgTable('store_settings', {
 export const loyaltySettings = pgTable('loyalty_settings', {
   id: integer('id').primaryKey().default(1),
   enabled: boolean('enabled').notNull().default(true),
-  pointsPerDollar: integer('points_per_dollar').notNull().default(1), // earned per ₱1 spent
-  pointsPerDollarOff: integer('points_per_dollar_off').notNull().default(100), // points for ₱1 off
-  minRedeemPoints: integer('min_redeem_points').notNull().default(100),
+  pointsPerDollar: integer('points_per_dollar').notNull().default(1), // no longer used: see spendPerPointCents
+  spendPerPointCents: integer('spend_per_point_cents').notNull().default(1000), // spend ₱10 to earn 1 point
+  pointsPerDollarOff: integer('points_per_dollar_off').notNull().default(10), // points for ₱1 off
+  minRedeemPoints: integer('min_redeem_points').notNull().default(50),
   maxRedeemPercent: integer('max_redeem_percent').notNull().default(50),
   expiryMonths: integer('expiry_months').notNull().default(12),
   birthdayMultiplier: integer('birthday_multiplier').notNull().default(2), // in birthday month

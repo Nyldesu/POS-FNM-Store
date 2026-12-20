@@ -21,7 +21,7 @@ export interface PricingInput {
   gstRateBps: number; // 900 = 9%
   pricesIncludeGst: boolean;
   loyalty?: {
-    pointsPerDollar: number;
+    spendPerPointCents: number; // e.g. 1000: every ₱10 earns 1 point
     pointsPerDollarOff: number;
     maxRedeemPercent: number;
     multiplier: number; // e.g. 2 in the member's birthday month
@@ -136,7 +136,7 @@ export function priceSale(input: PricingInput): PricingResult {
   });
 
   const earnable = lines.reduce((a, l) => a + l.earnableCents, 0);
-  const pointsEarned = input.loyalty ? Math.floor((earnable * input.loyalty.pointsPerDollar) / 100) : 0;
+  const pointsEarned = input.loyalty ? Math.floor(earnable / Math.max(1, input.loyalty.spendPerPointCents)) : 0;
   const pointsBonus = input.loyalty ? pointsEarned * (Math.max(1, input.loyalty.multiplier) - 1) : 0;
   const sum = (k: keyof PricedLine) => lines.reduce((a, l) => a + (l[k] as number), 0);
 

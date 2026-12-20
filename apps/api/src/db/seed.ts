@@ -65,7 +65,7 @@ async function main() {
   }).returning();
   const exp = new Date();
   exp.setMonth(exp.getMonth() + 12);
-  await db.insert(s.pointsLedger).values({ memberId: m.id, type: 'BONUS', points: 500, reason: 'Welcome bonus', expiresAt: exp });
+  await db.insert(s.pointsLedger).values({ memberId: m.id, type: 'BONUS', points: 50, reason: 'Welcome bonus', expiresAt: exp });
 
   console.log(`
 Seeded sample data.
@@ -73,7 +73,7 @@ Seeded sample data.
   Back office (manager): manager@example.com / ChangeMe-Manager1
   Till PINs:             A001 / 1234 (admin), M001 / 2222 (manager), C001 / 1111 (cashier)
   Till "Counter 1" device key: ${deviceKey}
-  Sample member:         0917 123 4567 (500 points)
+  Sample member:         0917 123 4567 (50 points)
 Change these before real use.`);
   await pool.end();
 }

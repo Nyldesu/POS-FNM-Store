@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { api } from '@/lib/api';
+import { api, toCents } from '@/lib/api';
 import { Err, Shell, useLoad } from '@/lib/ui';
 
 export default function Settings() {
@@ -61,26 +61,29 @@ function StoreForm({ initial }: { initial: any }) {
 }
 
 function LoyaltyForm({ initial }: { initial: any }) {
-  const [f, setF] = useState(initial);
+  const [f, setF] = useState({ ...initial, spendPesos: String((initial.spendPerPointCents ?? 1000) / 100) });
   const { msg, err, save } = useSaver('/settings/loyalty');
   const n = (k: string) => (e: React.ChangeEvent<HTMLInputElement>) => setF({ ...f, [k]: e.target.value.replace(/\D/g, '') });
   const [example, setExample] = useState('');
   useEffect(() => {
     const spend = 100;
-    const earned = spend * Number(f.pointsPerDollar);
-    setExample(`A ₱${spend} purchase earns about ${earned} points. ${f.pointsPerDollarOff} points take ₱1 off.`);
+    const per = toCents(String(f.spendPesos)) || 1;
+    const earned = Math.floor((spend * 100) / per);
+    const worth = Number(f.pointsPerDollarOff) ? (earned / Number(f.pointsPerDollarOff)).toFixed(2) : '0';
+    setExample(`A ₱${spend} purchase earns ${earned} points, worth ₱${worth} off a later purchase. ${f.pointsPerDollarOff} points take ₱1 off.`);
   }, [f]);
   return (
     <form className="panel" onSubmit={(e) => {
       e.preventDefault();
       const b: any = { enabled: f.enabled };
-      for (const k of ['pointsPerDollar', 'pointsPerDollarOff', 'minRedeemPoints', 'maxRedeemPercent', 'expiryMonths', 'birthdayMultiplier', 'reminderDaysBefore']) b[k] = Number(f[k]);
+      for (const k of ['pointsPerDollarOff', 'minRedeemPoints', 'maxRedeemPercent', 'expiryMonths', 'birthdayMultiplier', 'reminderDaysBefore']) b[k] = Number(f[k]);
+      b.spendPerPointCents = toCents(String(f.spendPesos));
       save(b);
     }}>
       <h2>Membership points</h2>
       <label className="check"><input id="ly-on" type="checkbox" checked={f.enabled} onChange={(e) => setF({ ...f, enabled: e.target.checked })} /> Points programme is on</label>
       <div className="grid2">
-        <label>Points per ₱1 spent<input id="ly-earn" inputMode="numeric" value={f.pointsPerDollar} onChange={n('pointsPerDollar')} /></label>
+        <label>Spend ₱ to earn 1 point<input id="ly-earn" inputMode="decimal" value={f.spendPesos} onChange={(e) => setF({ ...f, spendPesos: e.target.value })} /></label>
         <label>Points for ₱1 off<input id="ly-value" inputMode="numeric" value={f.pointsPerDollarOff} onChange={n('pointsPerDollarOff')} /></label>
         <label>Minimum points to redeem<input id="ly-min" inputMode="numeric" value={f.minRedeemPoints} onChange={n('minRedeemPoints')} /></label>
         <label>Points can pay up to (% of bill)<input id="ly-max" inputMode="numeric" value={f.maxRedeemPercent} onChange={n('maxRedeemPercent')} /></label>
@@ -90,7 +93,7 @@ function LoyaltyForm({ initial }: { initial: any }) {
       </div>
       <p className="muted small">{example} Changes apply to new sales; points already earned keep their expiry date.</p>
       <Err msg={err} />{msg && <p className="ok">{msg}</p>}
-      <button className="primary">Save points rules</button>
+      <button className="primary" disabled={!(toCents(String(f.spendPesos)) > 0)}>Save points rules</button>
     </form>
   );
 }

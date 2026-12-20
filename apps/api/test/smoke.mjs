@@ -42,6 +42,8 @@ const cashier = r.data.token;
 r = await call('POST', '/auth/staff/login', { body: { email: 'admin@example.com', password: 'ChangeMe-Admin1' } });
 check('admin signs in to back office with password', r.status === 200 && r.data.token, r.data);
 const admin = r.data.token;
+r = await call('PUT', '/settings/loyalty', { token: admin, body: { minRedeemPoints: 10 } });
+check('admin can change points rules', r.status === 200 && r.data.spendPerPointCents === 1000 && r.data.pointsPerDollarOff === 10, r.data);
 r = await call('GET', '/reports/z', { token: cashier });
 check('cashier cannot open reports', r.status === 403, r.data);
 r = await call('GET', '/staff', { token: cashier });
@@ -74,7 +76,7 @@ r = await call('POST', '/auth/customer/verify', { body: { phone: '+63 917 123 45
 check('customer signs in with the right code', r.status === 200 && r.data.token, r.data);
 const customer = r.data.token;
 r = await call('GET', '/me', { token: customer });
-check('customer sees 500 points and a QR code', r.data.balance === 500 && r.data.qrCode?.startsWith('MBR.'), r.data);
+check('customer sees 50 points and a QR code', r.data.balance === 50 && r.data.qrCode?.startsWith('MBR.'), r.data);
 const qr = r.data.qrCode;
 r = await call('GET', '/products', { token: customer });
 check('customer cannot use staff endpoints', r.status === 403, r.data);
@@ -83,11 +85,11 @@ console.log('Checkout with member, discount and points');
 r = await call('GET', '/members/search?q=4567', { token: cashier });
 check('cashier finds member by last 4 digits, phone masked', r.data.length === 1 && r.data[0].phone === '•••• 4567', r.data);
 const member = r.data[0];
-const cart = { lines: [{ productId: tote.id, qty: 2, discount: { type: 'PERCENT', value: 20 } }, { productId: kopi.id, qty: 1 }], memberId: member.id, redeemPoints: 300 };
+const cart = { lines: [{ productId: tote.id, qty: 2, discount: { type: 'PERCENT', value: 20 } }, { productId: kopi.id, qty: 1 }], memberId: member.id, redeemPoints: 30 };
 r = await call('POST', '/sales/quote', { token: cashier, body: cart });
 check('quote flags the 20% discount for approval', r.data.approvalRequired?.length === 1, r.data);
-// 2 x 15.00 = 30.00 − 20% = 24.00, + 1.80 = 25.80; 300 points = S$3 off → 22.80
-check('quote total is S$22.80 after S$3 of points', r.data.totalCents === 2280 && r.data.pointsRedeemed === 300, r.data);
+// 2 x 15.00 = 30.00 − 20% = 24.00, + 1.80 = 25.80; 30 points = ₱3 off → 22.80
+check('quote total is ₱22.80 after ₱3 of points', r.data.totalCents === 2280 && r.data.pointsRedeemed === 30, r.data);
 r = await call('POST', '/sales', { token: cashier, body: { ...cart, payments: [{ method: 'CASH', amountCents: 5000 }] } });
 check('points cannot be used without verifying the member', r.status === 403 && r.data.code === 'REDEEM_VERIFY', r.data);
 r = await call('POST', '/members/scan', { token: cashier, body: { code: qr } });
@@ -101,9 +103,9 @@ r = await call('POST', '/sales', { token: cashier, body: { ...cart, redeemToken,
 check('sale completes with manager approval', r.status === 201 && r.data.receiptNo, r.data);
 const sale1 = r.data;
 check('change of S$27.20 recorded', sale1.payments?.[0]?.changeCents === 2720, sale1.payments);
-// No tax by default → all 22.80 earns points → 22 points
-check('no tax and points earned are correct', sale1.taxCents === 0 && sale1.pointsEarned === 22, { tax: sale1.taxCents, pts: sale1.pointsEarned });
-check('member balance is 500 − 300 + 22 = 222', sale1.member?.balance === 222, sale1.member);
+// No tax by default; ₱22.80 at 1 point per ₱10 → 2 points
+check('no tax and points earned are correct', sale1.taxCents === 0 && sale1.pointsEarned === 2, { tax: sale1.taxCents, pts: sale1.pointsEarned });
+check('member balance is 50 − 30 + 2 = 22', sale1.member?.balance === 22, sale1.member);
 
 console.log('Split payment and stock');
 r = await call('POST', '/sales', { token: cashier, body: { lines: [{ productId: gift.id, qty: 1 }, { productId: kopi.id, qty: 2 }], payments: [{ method: 'GCASH', amountCents: 2000, reference: '1234567890' }, { method: 'CASH', amountCents: 400 }] } });
@@ -129,13 +131,13 @@ r = await call('POST', `/sales/${sale1.id}/refunds`, { token: cashier, body: { l
 check('partial refund with approval', r.status === 201 && r.data.status === 'PARTIALLY_REFUNDED', r.data);
 const ref = r.data.refunds[0];
 check('points reversed and restored proportionally', ref.pointsReversed > 0 && ref.pointsRestored > 0, ref);
-check('member balance updated after refund', r.data.member.balance === 222 - ref.pointsReversed + ref.pointsRestored, { bal: r.data.member.balance, ref });
+check('member balance updated after refund', r.data.member.balance === 22 - ref.pointsReversed + ref.pointsRestored, { bal: r.data.member.balance, ref });
 r = await call('POST', `/sales/${sale1.id}/refunds`, { token: cashier, body: { lines: [{ saleLineId: toteLine.id, qty: 5 }], method: 'CASH', reason: 'Too many', approval: { staffCode: 'M001', pin: '2222' } } });
 check('cannot refund more than was bought', r.status === 400 && r.data.code === 'QTY', r.data);
 r = await call('POST', `/sales/${sale1.id}/refunds`, { token: cashier, body: { lines: sale1.lines.map((l) => ({ saleLineId: l.id, qty: l.productId === tote.id ? 1 : l.qty })), method: 'CASH', reason: 'Changed mind', approval: { staffCode: 'M001', pin: '2222' } } });
 const totalRefunded = r.data.refunds?.reduce((a, x) => a + x.amountCents, 0);
 check('full refund returns exactly what was paid', r.data.status === 'REFUNDED' && totalRefunded === sale1.totalCents, { status: r.data.status, totalRefunded });
-check('member back to 500 points after full refund', r.data.member?.balance === 500, r.data.member);
+check('member back to 50 points after full refund', r.data.member?.balance === 50, r.data.member);
 
 console.log('Cash drawer');
 r = await call('POST', '/shifts/cash', { token: cashier, body: { type: 'NO_SALE', reason: 'Change for customer' } });
@@ -153,7 +155,7 @@ console.log('Reports');
 r = await call('GET', '/reports/z', { token: admin });
 check('Z report nets sales and refunds', r.status === 200 && r.data.transactions === 2 && r.data.netSalesCents === sale2.totalCents, r.data);
 r = await call('GET', '/reports/members', { token: admin });
-check('members report shows outstanding points value', r.data.outstandingPoints === 500 && r.data.outstandingValueCents === 500, r.data);
+check('members report shows outstanding points value', r.data.outstandingPoints === 50 && r.data.outstandingValueCents === 500, r.data);
 r = await call('GET', '/reports/products', { token: admin });
 check('best sellers report', r.status === 200 && r.data.products.length > 0, r.data);
 r = await call('GET', '/reports/sales.csv', { token: admin });
@@ -161,7 +163,7 @@ check('CSV export', typeof r.data === 'string' && r.data.startsWith('Receipt,') 
 const csvRow = r.data.split('\n').find((l) => l.startsWith(sale1.receiptNo)) ?? '';
 check('CSV shows the payment method and refunded amount', csvRow.includes('CASH 22.8') && csvRow.includes(',22.80,'), csvRow);
 r = await call('GET', '/members?q=M00000001', { token: admin });
-check('members list shows real points and total spend', r.data[0]?.balance === 500 && r.data[0]?.totalSpendCents === sale1.totalCents, r.data[0]);
+check('members list shows real points and total spend', r.data[0]?.balance === 50 && r.data[0]?.totalSpendCents === sale1.totalCents, r.data[0]);
 r = await call('GET', '/audit', { token: admin });
 const actions = new Set(r.data.map((a) => a.action));
 check('audit log has approvals, refunds and drawer opens', ['SALE_APPROVED', 'REFUND', 'DRAWER_OPENED_NO_SALE', 'SHIFT_CLOSED'].every((a) => actions.has(a)), [...actions]);
@@ -190,7 +192,7 @@ if (process.env.PSQL) {
   const { execSync } = await import('node:child_process');
   execSync(`${process.env.PSQL} -c "update points_ledger set expires_at = now() - interval '1 day' where points > 0 and member_id = '${member.id}'"`);
   r = await call('POST', '/members/jobs/expire-points', { token: admin });
-  check('expiry job expires unused points', r.status === 201 && r.data.points === 500, r.data);
+  check('expiry job expires unused points', r.status === 201 && r.data.points === 50, r.data);
   r = await call('GET', '/me', { token: customer });
   check('customer balance is 0 after expiry', r.data.balance === 0, r.data);
 } else console.log('  (skipped: set PSQL to run)');
