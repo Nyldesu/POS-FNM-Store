@@ -35,7 +35,7 @@ export default function Reports() {
               <Stat label="Paid with points" value={money(-z.data.pointsRedeemedCents)} />
               <Stat label="Refunds" value={money(-z.data.refundsCents)} sub={`${z.data.refundsCount} refunds`} />
               <Stat label="Net sales" value={money(z.data.netSalesCents)} sub={`${z.data.transactions} transactions`} />
-              <Stat label="GST collected" value={money(z.data.gstCollectedCents)} />
+              {z.data.gstCollectedCents > 0 && <Stat label="Tax collected" value={money(z.data.gstCollectedCents)} />}
             </div>
             <table className="table">
               <thead><tr><th>Payment method</th><th className="r">Sales</th><th className="r">Refunds</th><th className="r">Net</th></tr></thead>
@@ -56,7 +56,7 @@ export default function Reports() {
           {prod.data && (prod.data.products.length ? (
             <div className="scroll">
               <table className="table">
-                <thead><tr><th>Product</th><th className="r">Sold</th><th className="r">Sales excl. GST</th><th className="r">Margin</th></tr></thead>
+                <thead><tr><th>Product</th><th className="r">Sold</th><th className="r">Sales</th><th className="r">Margin</th></tr></thead>
                 <tbody>
                   {prod.data.products.slice(0, 25).map((p: any) => (
                     <tr key={p.productId}><td>{p.name}</td><td className="r">{p.qty}</td><td className="r">{money(p.revenueCents)}</td><td className="r">{p.revenueCents ? `${Math.round(((p.revenueCents - p.costCents) / p.revenueCents) * 100)}%` : '—'}</td></tr>

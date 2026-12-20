@@ -68,7 +68,7 @@ const loyaltySchema = z.object({
 export class SettingsController {
   constructor(private settings: SettingsService, private audit: AuditService) {}
 
-  /** Any signed-in staff: the till needs store details, GST and loyalty rules. */
+  /** Any signed-in staff: the till needs store details, tax and loyalty rules. */
   @Get()
   @Staff()
   async get() {

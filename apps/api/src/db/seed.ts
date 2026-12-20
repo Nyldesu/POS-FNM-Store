@@ -34,7 +34,7 @@ async function main() {
   }
 
   await db.insert(s.storeSettings).values({
-    id: 1, storeName: 'Kopi & Co. (sample)', address: '1 Sample Street, #01-01, Singapore 000001', phone: '6000 0000', gstRegNo: 'M90000000X',
+    id: 1, storeName: 'Tindahan ni Aling Nena (sample)', address: '123 Sample St., Brgy. Sample, Quezon City', phone: '0917 000 0000',
   }).onConflictDoNothing();
   await db.insert(s.loyaltySettings).values({ id: 1 }).onConflictDoNothing();
 
@@ -60,7 +60,7 @@ async function main() {
   }
 
   const [m] = await db.insert(s.members).values({
-    memberNo: 'M00000001', name: 'Tan Wei Ling (sample)', phone: '+6591234567', email: 'weiling@example.com', birthday: '1990-06-15',
+    memberNo: 'M00000001', name: 'Juan Dela Cruz (sample)', phone: '+639171234567', email: 'juan@example.com', birthday: '1990-06-15',
     marketingConsent: true, consentAt: new Date(),
   }).returning();
   const exp = new Date();
@@ -73,7 +73,7 @@ Seeded sample data.
   Back office (manager): manager@example.com / ChangeMe-Manager1
   Till PINs:             A001 / 1234 (admin), M001 / 2222 (manager), C001 / 1111 (cashier)
   Till "Counter 1" device key: ${deviceKey}
-  Sample member:         +65 9123 4567 (500 points)
+  Sample member:         0917 123 4567 (500 points)
 Change these before real use.`);
   await pool.end();
 }

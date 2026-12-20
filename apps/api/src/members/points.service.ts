@@ -74,7 +74,7 @@ export class PointsService {
   }
 
   /** Daily at 02:00: expire old points. Also callable from the admin dashboard. */
-  @Cron('0 2 * * *', { timeZone: 'Asia/Singapore' })
+  @Cron('0 2 * * *', { timeZone: 'Asia/Manila' })
   async runExpiry(): Promise<{ members: number; points: number }> {
     const now = new Date();
     const candidates = await this.db.selectDistinct({ memberId: pointsLedger.memberId }).from(pointsLedger)
@@ -98,7 +98,7 @@ export class PointsService {
   }
 
   /** Daily at 10:00: remind members whose points expire soon (once per day per member). */
-  @Cron('0 10 * * *', { timeZone: 'Asia/Singapore' })
+  @Cron('0 10 * * *', { timeZone: 'Asia/Manila' })
   async sendReminders(): Promise<number> {
     const { reminderDaysBefore, enabled } = await this.settings.loyalty();
     if (!enabled || !reminderDaysBefore) return 0;

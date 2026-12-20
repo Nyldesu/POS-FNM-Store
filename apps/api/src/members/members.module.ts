@@ -257,7 +257,7 @@ export class MembersController {
     });
   }
 
-  /** Handles a PDPA deletion request: removes personal details, keeps sales totals for the accounts. */
+  /** Handles a deletion request under the Data Privacy Act: removes personal details, keeps sales totals for the accounts. */
   @Post(':id/anonymise')
   @Staff('ADMIN')
   async anonymise(@Param('id', ParseUUIDPipe) id: string, @CurrentStaff() me: StaffAuth) {
@@ -322,7 +322,7 @@ export class CustomerController {
     return this.svc.summary(m);
   }
 
-  /** PDPA access request: everything held about this member. */
+  /** Data Privacy Act access request: everything held about this member. */
   @Get('export')
   async export(@CurrentCustomer() c: CustomerAuth) {
     const m = await this.svc.get(c.sub);

@@ -54,7 +54,7 @@ export class ReportsController {
       .from(payments).innerJoin(sales, eq(sales.id, payments.saleId)).where(inSales).groupBy(payments.method);
     const refPay = await this.db.select({ method: refunds.method, total: sql<number>`sum(${refunds.amountCents})::int` })
       .from(refunds).where(inRefunds).groupBy(refunds.method);
-    const methods = ['CASH', 'CARD', 'PAYNOW', 'NETS_QR', 'OTHER'].map((m) => {
+    const methods = ['CASH', 'CARD', 'GCASH', 'MAYA', 'QRPH', 'PAYNOW', 'NETS_QR', 'OTHER'].map((m) => {
       const inn = Number(pay.find((p) => p.method === m)?.total ?? 0);
       const out = Number(refPay.find((p) => p.method === m)?.total ?? 0);
       return { method: m, salesCents: inn, refundsCents: out, netCents: inn - out };
@@ -170,7 +170,7 @@ export class ReportsController {
     }).from(sales).innerJoin(users, eq(users.id, sales.userId)).leftJoin(members, eq(members.id, sales.memberId))
       .where(and(gte(sales.createdAt, f), lt(sales.createdAt, t))).orderBy(sales.createdAt);
     const d = (c: number) => (c / 100).toFixed(2);
-    const head = ['Receipt', 'Date (UTC)', 'Status', 'Cashier', 'Member', 'Subtotal', 'Discount', 'Points used', 'GST', 'Total paid', 'Refunded', 'Payments'];
+    const head = ['Receipt', 'Date (UTC)', 'Status', 'Cashier', 'Member', 'Subtotal', 'Discount', 'Points used', 'Tax', 'Total paid', 'Refunded', 'Payments'];
     const body = rows.map((r) => [r.receiptNo, r.createdAt.toISOString(), r.status, r.cashier, r.memberNo, d(r.subtotal), d(r.discount), d(r.points), d(r.gst), d(r.total), d(Number(r.refunded)), r.methods]);
     return [head, ...body].map((row) => row.map(csvCell).join(',')).join('\n') + '\n';
   }

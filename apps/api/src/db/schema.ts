@@ -51,8 +51,8 @@ export const storeSettings = pgTable('store_settings', {
   storeName: text('store_name').notNull().default('My Store'),
   address: text('address').notNull().default(''),
   phone: text('phone').notNull().default(''),
-  gstRegNo: text('gst_reg_no').notNull().default(''),
-  gstRateBps: integer('gst_rate_bps').notNull().default(900), // 900 = 9.00%
+  gstRegNo: text('gst_reg_no').notNull().default(''), // optional tax ID shown on receipts
+  gstRateBps: integer('gst_rate_bps').notNull().default(0), // tax rate in basis points (1200 = 12%). 0 = no tax shown
   pricesIncludeGst: boolean('prices_include_gst').notNull().default(true),
   receiptFooter: text('receipt_footer').notNull().default('Thank you for shopping with us!'),
   discountApprovalPercent: integer('discount_approval_percent').notNull().default(10),
@@ -62,8 +62,8 @@ export const storeSettings = pgTable('store_settings', {
 export const loyaltySettings = pgTable('loyalty_settings', {
   id: integer('id').primaryKey().default(1),
   enabled: boolean('enabled').notNull().default(true),
-  pointsPerDollar: integer('points_per_dollar').notNull().default(1), // earned per S$1 before GST
-  pointsPerDollarOff: integer('points_per_dollar_off').notNull().default(100), // points for S$1 off
+  pointsPerDollar: integer('points_per_dollar').notNull().default(1), // earned per ₱1 spent
+  pointsPerDollarOff: integer('points_per_dollar_off').notNull().default(100), // points for ₱1 off
   minRedeemPoints: integer('min_redeem_points').notNull().default(100),
   maxRedeemPercent: integer('max_redeem_percent').notNull().default(50),
   expiryMonths: integer('expiry_months').notNull().default(12),
@@ -158,7 +158,8 @@ export const customerOtps = pgTable('customer_otps', {
 // ---------- Sales ----------
 
 export const saleStatusEnum = pgEnum('sale_status', ['COMPLETED', 'PARTIALLY_REFUNDED', 'REFUNDED']);
-export const paymentMethodEnum = pgEnum('payment_method', ['CASH', 'CARD', 'PAYNOW', 'NETS_QR', 'OTHER']);
+// PAYNOW and NETS_QR are kept so older records stay readable; the till no longer offers them.
+export const paymentMethodEnum = pgEnum('payment_method', ['CASH', 'CARD', 'PAYNOW', 'NETS_QR', 'OTHER', 'GCASH', 'MAYA', 'QRPH']);
 
 export const sales = pgTable('sales', {
   id: id(),

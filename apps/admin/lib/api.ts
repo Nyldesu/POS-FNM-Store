@@ -34,10 +34,12 @@ export async function api<T = any>(method: string, path: string, body?: unknown,
 }
 
 export const money = (c: number | null | undefined) =>
-  c === null || c === undefined ? '—' : (c < 0 ? '−' : '') + '$' + (Math.abs(c) / 100).toLocaleString('en-SG', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  c === null || c === undefined ? '—' : (c < 0 ? '−' : '') + '₱' + (Math.abs(c) / 100).toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 export const toCents = (s: string) => (/^\d+(\.\d{0,2})?$/.test(String(s).trim()) ? Math.round(parseFloat(s) * 100) : NaN);
-export const dt = (s?: string | null) => (s ? new Date(s).toLocaleString('en-SG', { dateStyle: 'medium', timeStyle: 'short' }) : '—');
-export const d = (s?: string | null) => (s ? new Date(s).toLocaleDateString('en-SG', { dateStyle: 'medium' }) : '—');
-/** Today in Singapore as YYYY-MM-DD. */
+export const dt = (s?: string | null) => (s ? new Date(s).toLocaleString('en-PH', { dateStyle: 'medium', timeStyle: 'short' }) : '—');
+export const d = (s?: string | null) => (s ? new Date(s).toLocaleDateString('en-PH', { dateStyle: 'medium' }) : '—');
+/** Today in the Philippines (UTC+8) as YYYY-MM-DD. */
 export const today = () => new Date(Date.now() + 8 * 3600_000).toISOString().slice(0, 10);
-export const METHOD: Record<string, string> = { CASH: 'Cash', CARD: 'Card', PAYNOW: 'PayNow', NETS_QR: 'NETS QR', OTHER: 'Other' };
+export const METHOD: Record<string, string> = {
+  CASH: 'Cash', CARD: 'Card', GCASH: 'GCash', MAYA: 'Maya', QRPH: 'QR Ph', OTHER: 'Other', PAYNOW: 'PayNow', NETS_QR: 'NETS QR',
+};

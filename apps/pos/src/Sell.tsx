@@ -42,7 +42,7 @@ export function Sell({ staff, settings, shift, setShift, onLogout }: Props) {
     api('GET', '/auth/staff/me').then((m) => setClockedIn(!!m.clockedInAt));
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Server prices the cart (discounts, GST, points) as it changes
+  // Server prices the cart (discounts, tax, points) as it changes
   useEffect(() => {
     if (!cart.lines.length) { setQuote(null); return; }
     const t = setTimeout(() => {
@@ -87,7 +87,7 @@ export function Sell({ staff, settings, shift, setShift, onLogout }: Props) {
   };
 
   const park = async () => {
-    const label = cart.member?.name ?? `Cart ${new Date().toLocaleTimeString('en-SG', { hour: '2-digit', minute: '2-digit' })}`;
+    const label = cart.member?.name ?? `Cart ${new Date().toLocaleTimeString('en-PH', { hour: '2-digit', minute: '2-digit' })}`;
     try {
       await api('POST', '/parked', { label, cart: { ...cart, redeemToken: undefined } });
       setCart(emptyCart);
@@ -168,7 +168,7 @@ export function Sell({ staff, settings, shift, setShift, onLogout }: Props) {
             <dt>Subtotal</dt><dd>{money(quote.subtotalCents)}</dd>
             {quote.discountCents > 0 && <><dt>Discounts</dt><dd>−{money(quote.discountCents)}</dd></>}
             {quote.pointsDiscountCents > 0 && <><dt>Points ({quote.pointsRedeemed})</dt><dd>−{money(quote.pointsDiscountCents)}</dd></>}
-            <dt>GST {settings.store.pricesIncludeGst ? 'included' : 'added'}</dt><dd>{money(quote.taxCents)}</dd>
+            {settings.store.gstRateBps > 0 && <><dt>Tax {settings.store.pricesIncludeGst ? 'included' : 'added'}</dt><dd>{money(quote.taxCents)}</dd></>}
             <dt className="total">Total</dt><dd className="total">{money(quote.totalCents)}</dd>
             {cart.member && <><dt>Points to earn</dt><dd>{quote.pointsEarned + quote.pointsBonus}{quote.pointsBonus > 0 && ' 🎂'}</dd></>}
           </dl>
@@ -227,7 +227,7 @@ function LineEditor({ line, onClose, onSave }: { line: CartLine; onClose: () => 
         <button onClick={() => setQty(qty + 1)} aria-label="One more">+</button>
       </div>
       <DiscountFields value={discount} onChange={setDiscount} />
-      <label>Price override (S$, needs approval)<input id="line-price" value={price} placeholder={(line.unitPriceCents / 100).toFixed(2)} onChange={(e) => setPrice(e.target.value)} inputMode="decimal" /></label>
+      <label>Price override (₱, needs approval)<input id="line-price" value={price} placeholder={(line.unitPriceCents / 100).toFixed(2)} onChange={(e) => setPrice(e.target.value)} inputMode="decimal" /></label>
       <div className="row end">
         <button className="danger" onClick={() => onSave(null)}>Remove item</button>
         <span className="spacer" />
@@ -249,7 +249,7 @@ function DiscountFields({ value, onChange }: { value?: Discount; onChange: (d?: 
       <legend>Discount</legend>
       <div className="seg">
         <button type="button" className={type === 'PERCENT' ? 'on' : ''} onClick={() => setType('PERCENT')}>%</button>
-        <button type="button" className={type === 'AMOUNT' ? 'on' : ''} onClick={() => setType('AMOUNT')}>S$</button>
+        <button type="button" className={type === 'AMOUNT' ? 'on' : ''} onClick={() => setType('AMOUNT')}>₱</button>
       </div>
       <input id="discount-value" value={text} onChange={(e) => setText(e.target.value)} inputMode="decimal" placeholder="0" />
       <div className="row">{[5, 10, 15, 20].map((p) => <button type="button" key={p} onClick={() => { setType('PERCENT'); setText(String(p)); }}>{p}%</button>)}</div>
@@ -280,7 +280,7 @@ function Parked({ onClose, onResume, hasCart }: { onClose: () => void; onResume:
       <ul className="list">
         {rows.map((r) => (
           <li key={r.id}>
-            <span>{r.label}<small className="muted"> · {r.cart.lines?.length ?? 0} items · {new Date(r.createdAt).toLocaleTimeString('en-SG', { hour: '2-digit', minute: '2-digit' })}</small></span>
+            <span>{r.label}<small className="muted"> · {r.cart.lines?.length ?? 0} items · {new Date(r.createdAt).toLocaleTimeString('en-PH', { hour: '2-digit', minute: '2-digit' })}</small></span>
             <button disabled={hasCart} onClick={() => onResume(r.cart, r.id)}>Resume</button>
             <button className="ghost" onClick={async () => { await api('DELETE', `/parked/${r.id}`); setRows(rows.filter((x) => x.id !== r.id)); toast('Deleted', 'ok'); }}>Delete</button>
           </li>

@@ -47,12 +47,12 @@ function StoreForm({ initial }: { initial: any }) {
       <label>Address<input id="st-addr" value={f.address} onChange={t('address')} /></label>
       <div className="grid2">
         <label>Phone<input id="st-phone" value={f.phone} onChange={t('phone')} /></label>
-        <label>GST registration no.<input id="st-gst" value={f.gstRegNo} onChange={t('gstRegNo')} /></label>
-        <label>GST rate (%)<input id="st-rate" inputMode="decimal" value={f.gstRate} onChange={t('gstRate')} /></label>
+        <label>Tax ID (optional, shown on receipts)<input id="st-gst" value={f.gstRegNo} onChange={t('gstRegNo')} /></label>
+        <label>Tax rate (%), 0 = no tax<input id="st-rate" inputMode="decimal" value={f.gstRate} onChange={t('gstRate')} /></label>
         <label>Discount needing approval (above %)<input id="st-disc" inputMode="numeric" value={f.discountApprovalPercent} onChange={t('discountApprovalPercent')} /></label>
         <label>Lock till after (seconds idle)<input id="st-idle" inputMode="numeric" value={f.idleLockSeconds} onChange={t('idleLockSeconds')} /></label>
       </div>
-      <label className="check"><input id="st-incl" type="checkbox" checked={f.pricesIncludeGst} onChange={(e) => setF({ ...f, pricesIncludeGst: e.target.checked })} /> Shelf prices include GST</label>
+      <label className="check"><input id="st-incl" type="checkbox" checked={f.pricesIncludeGst} onChange={(e) => setF({ ...f, pricesIncludeGst: e.target.checked })} /> Shelf prices already include tax (only matters if the tax rate is above 0)</label>
       <label>Receipt footer<input id="st-footer" value={f.receiptFooter} onChange={t('receiptFooter')} /></label>
       <Err msg={err} />{msg && <p className="ok">{msg}</p>}
       <button className="primary">Save store settings</button>
@@ -67,8 +67,8 @@ function LoyaltyForm({ initial }: { initial: any }) {
   const [example, setExample] = useState('');
   useEffect(() => {
     const spend = 100;
-    const earned = Math.floor(spend / 1.09) * Number(f.pointsPerDollar);
-    setExample(`A S$${spend} purchase earns about ${earned} points. ${f.pointsPerDollarOff} points take S$1 off.`);
+    const earned = spend * Number(f.pointsPerDollar);
+    setExample(`A ₱${spend} purchase earns about ${earned} points. ${f.pointsPerDollarOff} points take ₱1 off.`);
   }, [f]);
   return (
     <form className="panel" onSubmit={(e) => {
@@ -80,8 +80,8 @@ function LoyaltyForm({ initial }: { initial: any }) {
       <h2>Membership points</h2>
       <label className="check"><input id="ly-on" type="checkbox" checked={f.enabled} onChange={(e) => setF({ ...f, enabled: e.target.checked })} /> Points programme is on</label>
       <div className="grid2">
-        <label>Points per S$1 spent (before GST)<input id="ly-earn" inputMode="numeric" value={f.pointsPerDollar} onChange={n('pointsPerDollar')} /></label>
-        <label>Points for S$1 off<input id="ly-value" inputMode="numeric" value={f.pointsPerDollarOff} onChange={n('pointsPerDollarOff')} /></label>
+        <label>Points per ₱1 spent<input id="ly-earn" inputMode="numeric" value={f.pointsPerDollar} onChange={n('pointsPerDollar')} /></label>
+        <label>Points for ₱1 off<input id="ly-value" inputMode="numeric" value={f.pointsPerDollarOff} onChange={n('pointsPerDollarOff')} /></label>
         <label>Minimum points to redeem<input id="ly-min" inputMode="numeric" value={f.minRedeemPoints} onChange={n('minRedeemPoints')} /></label>
         <label>Points can pay up to (% of bill)<input id="ly-max" inputMode="numeric" value={f.maxRedeemPercent} onChange={n('maxRedeemPercent')} /></label>
         <label>Points expire after (months, 0 = never)<input id="ly-exp" inputMode="numeric" value={f.expiryMonths} onChange={n('expiryMonths')} /></label>

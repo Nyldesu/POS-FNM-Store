@@ -107,7 +107,7 @@ function OpenShift({ staff, onOpen, onLogout }: { staff: Staff; onOpen: (s: Shif
       }}>
         <h1>Open shift</h1>
         <p className="muted">Hi {staff.name}. Count the cash in the drawer before you start.</p>
-        <label>Starting float (S$)<input id="float" value={float} onChange={(e) => setFloat(e.target.value)} inputMode="decimal" /></label>
+        <label>Starting float (₱)<input id="float" value={float} onChange={(e) => setFloat(e.target.value)} inputMode="decimal" /></label>
         <Keypad value={float} onChange={setFloat} dot max={8} />
         <button className="primary big" disabled={Number.isNaN(cents)}>Open shift with {Number.isNaN(cents) ? '…' : money(cents)}</button>
         <button type="button" className="ghost" onClick={onLogout}>Sign out</button>

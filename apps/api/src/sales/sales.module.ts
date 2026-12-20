@@ -19,6 +19,9 @@ import { SettingsService } from '../settings/settings.module';
 import { ShiftsModule, ShiftsService } from '../shifts/shifts.module';
 import { priceSale, PricingResult } from './pricing';
 
+/** Payment methods the till can take. */
+const PAYMENT_METHODS = ['CASH', 'CARD', 'GCASH', 'MAYA', 'QRPH', 'OTHER'] as const;
+
 const discount = z.object({ type: z.enum(['PERCENT', 'AMOUNT']), value: z.number().min(0) }).optional();
 const cartSchema = z.object({
   lines: z.array(z.object({
@@ -34,7 +37,7 @@ const cartSchema = z.object({
 const checkoutSchema = cartSchema.extend({
   redeemToken: z.string().optional(),
   payments: z.array(z.object({
-    method: z.enum(['CASH', 'CARD', 'PAYNOW', 'NETS_QR', 'OTHER']),
+    method: z.enum(PAYMENT_METHODS),
     amountCents: z.number().int().min(0), // CASH: the amount handed over
     reference: z.string().max(80).optional(),
   })).min(1),
@@ -44,7 +47,7 @@ const checkoutSchema = cartSchema.extend({
 });
 const refundSchema = z.object({
   lines: z.array(z.object({ saleLineId: z.string().uuid(), qty: z.number().int().min(1) })).min(1),
-  method: z.enum(['CASH', 'CARD', 'PAYNOW', 'NETS_QR', 'OTHER']),
+  method: z.enum(PAYMENT_METHODS),
   reason: z.string().min(2).max(200),
   approval: approvalSchema,
 });
@@ -62,7 +65,7 @@ export class SalesService {
     private membersSvc: MembersService,
   ) {}
 
-  /** Prices a cart with current products, GST and loyalty rules. Used by quote and checkout. */
+  /** Prices a cart with current products, tax and loyalty rules. Used by quote and checkout. */
   async price(cart: Cart, tx: Tx = this.db) {
     const ids = [...new Set(cart.lines.map((l) => l.productId))];
     const rows = await tx.select().from(products).where(inArray(products.id, ids));
@@ -336,7 +339,7 @@ export class SalesController {
     if (!to) throw new BadRequestException({ code: 'PHONE', message: 'Enter a phone number' });
     const items = r.lines.map((l) => `${l.qty} x ${l.name} ${(l.lineTotalCents / 100).toFixed(2)}`).join('\n');
     const pts = r.member ? `\nPoints earned: ${r.pointsEarned}. Balance: ${r.member.balance}` : '';
-    await this.notify.sms(to, `${r.store.storeName}\nReceipt ${r.receiptNo}\n${items}\nTotal S$${(r.totalCents / 100).toFixed(2)} (incl. GST ${(r.taxCents / 100).toFixed(2)})${pts}`);
+    await this.notify.sms(to, `${r.store.storeName}\nReceipt ${r.receiptNo}\n${items}\nTotal ₱${(r.totalCents / 100).toFixed(2)}${r.taxCents ? ` (incl. tax ${(r.taxCents / 100).toFixed(2)})` : ''}${pts}`);
     await this.audit.log({ userId: me.sub, action: 'ERECEIPT_SENT', entity: 'sale', entityId: id });
     return { sent: true, to: maskPhone(to) };
   }

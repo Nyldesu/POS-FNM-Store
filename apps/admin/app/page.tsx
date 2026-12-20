@@ -17,7 +17,7 @@ export default function Today() {
           <div className="stats">
             <Stat label="Net sales" value={money(s.netSalesCents)} sub={`${s.transactions} transactions`} />
             <Stat label="Average basket" value={money(s.averageBasketCents)} />
-            <Stat label="GST collected" value={money(s.gstCollectedCents)} />
+            {s.gstCollectedCents > 0 && <Stat label="Tax collected" value={money(s.gstCollectedCents)} />}
             <Stat label="Refunds" value={money(s.refundsCents)} sub={`${s.refundsCount} refunds`} />
             <Stat label="Member sales" value={s.transactions ? `${Math.round((s.memberTransactions / s.transactions) * 100)}%` : '—'} sub={`${s.memberTransactions} of ${s.transactions}`} />
           </div>

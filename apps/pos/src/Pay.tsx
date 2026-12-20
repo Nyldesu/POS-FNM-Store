@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import { api } from './api';
-import { METHOD_LABEL, money, toCents } from './format';
+import { METHOD_LABEL, money, PAY_METHODS, toCents } from './format';
 import { Cart, Quote } from './types';
 import { Keypad, Modal, useToast, useWithApproval } from './ui';
 
-type Method = 'CASH' | 'CARD' | 'PAYNOW' | 'NETS_QR' | 'OTHER';
+type Method = (typeof PAY_METHODS)[number];
 interface Pay { method: Method; amountCents: number; reference?: string }
 
 /** Takes one or more payments. Card / QR are recorded here; the terminal itself is separate for now. */
@@ -51,12 +51,12 @@ export function PayDialog({ cart, body, quote, onClose, onDone }: { cart: Cart; 
       <div className="pay">
         <div>
           <div className="seg methods">
-            {(Object.keys(METHOD_LABEL) as Method[]).map((m) => (
+            {PAY_METHODS.map((m) => (
               <button key={m} className={method === m ? 'on' : ''} onClick={() => setMethod(m)}>{METHOD_LABEL[m]}</button>
             ))}
           </div>
-          <label>Amount (S$)<input id="pay-amount" value={amount} placeholder={(remaining / 100).toFixed(2)} onChange={(e) => setAmount(e.target.value)} inputMode="decimal" /></label>
-          {method !== 'CASH' && <label>Reference (optional: approval code or last 4 digits)<input id="pay-ref" value={ref} onChange={(e) => setRef(e.target.value)} /></label>}
+          <label>Amount (₱)<input id="pay-amount" value={amount} placeholder={(remaining / 100).toFixed(2)} onChange={(e) => setAmount(e.target.value)} inputMode="decimal" /></label>
+          {method !== 'CASH' && <label>Reference (optional: GCash/Maya reference no. or card approval code)<input id="pay-ref" value={ref} onChange={(e) => setRef(e.target.value)} /></label>}
           <Keypad value={amount} onChange={setAmount} dot max={9} />
           <div className="row">
             {method === 'CASH' && [remaining, 1000, 2000, 5000, 10000].filter((v, i, a) => v > 0 && a.indexOf(v) === i && (i === 0 || v > remaining)).map((v, i) => (

@@ -16,7 +16,7 @@ export function ReceiptView({ sale, onClose, actions }: { sale: any; onClose: ()
         <h3>{s.storeName}</h3>
         {s.address && <p>{s.address}</p>}
         {s.phone && <p>Tel {s.phone}</p>}
-        {s.gstRegNo && <p>GST Reg No: {s.gstRegNo}</p>}
+        {s.gstRegNo && <p>Tax ID: {s.gstRegNo}</p>}
         <p>{sale.receiptNo} · {dateTime(sale.createdAt)}</p>
         <p>Served by {sale.cashier}</p>
         <hr />
@@ -37,7 +37,7 @@ export function ReceiptView({ sale, onClose, actions }: { sale: any; onClose: ()
             {sale.discountCents > 0 && <tr><td>Discounts</td><td className="r">−{money(sale.discountCents)}</td></tr>}
             {sale.pointsDiscountCents > 0 && <tr><td>Points used ({sale.pointsRedeemed})</td><td className="r">−{money(sale.pointsDiscountCents)}</td></tr>}
             <tr className="b"><td>TOTAL</td><td className="r">{money(sale.totalCents)}</td></tr>
-            <tr><td>GST {s.pricesIncludeGst ? 'included' : ''} ({s.gstRateBps / 100}%)</td><td className="r">{money(sale.taxCents)}</td></tr>
+            {s.gstRateBps > 0 && <tr><td>Tax {s.pricesIncludeGst ? 'included' : ''} ({s.gstRateBps / 100}%)</td><td className="r">{money(sale.taxCents)}</td></tr>}
             {sale.payments.map((p: any) => (
               <tr key={p.id}><td>{METHOD_LABEL[p.method]}{p.method === 'CASH' && p.tenderedCents ? ` tendered` : ''}</td><td className="r">{money(p.tenderedCents ?? p.amountCents)}</td></tr>
             ))}

@@ -33,7 +33,7 @@ export default function Products() {
                 <td>{p.name}{!p.active && <small className="muted"> (archived)</small>}</td><td>{p.sku}</td><td>{catName(p.categoryId)}</td>
                 <td className="r">{money(p.priceCents)}</td><td className="r">{money(p.costCents)}</td>
                 <td className="r">{p.trackStock ? p.stock : '—'}</td>
-                <td className="small muted">{[!p.taxable && 'no GST', !p.earnsPoints && 'no points'].filter(Boolean).join(', ')}</td>
+                <td className="small muted">{[!p.taxable && 'no tax', !p.earnsPoints && 'no points'].filter(Boolean).join(', ')}</td>
               </tr>
             ))}
           </tbody>
@@ -75,8 +75,8 @@ function Editor({ p, cats, onClose, onSaved }: { p: P; cats: { id: string; name:
         <div className="grid2">
           <label>SKU<input id="p-sku" required value={f.sku} onChange={(e) => set('sku', e.target.value)} /></label>
           <label>Barcode<input id="p-barcode" value={f.barcode ?? ''} onChange={(e) => set('barcode', e.target.value)} /></label>
-          <label>Price (S$){' '}<input id="p-price" inputMode="decimal" value={f.price} onChange={(e) => set('price', e.target.value)} /></label>
-          <label>Cost (S$)<input id="p-cost" inputMode="decimal" value={f.cost} onChange={(e) => set('cost', e.target.value)} /></label>
+          <label>Price (₱){' '}<input id="p-price" inputMode="decimal" value={f.price} onChange={(e) => set('price', e.target.value)} /></label>
+          <label>Cost (₱)<input id="p-cost" inputMode="decimal" value={f.cost} onChange={(e) => set('cost', e.target.value)} /></label>
           <label>Category
             <select id="p-cat" value={f.categoryId ?? ''} onChange={(e) => set('categoryId', e.target.value || null)}>
               <option value="">None</option>
@@ -86,7 +86,7 @@ function Editor({ p, cats, onClose, onSaved }: { p: P; cats: { id: string; name:
           <label>Low-stock alert at<input id="p-low" inputMode="numeric" value={f.lowStockThreshold} onChange={(e) => set('lowStockThreshold', e.target.value.replace(/\D/g, ''))} /></label>
           {!p.id && <label>Opening stock<input id="p-open" inputMode="numeric" value={f.openingStock} onChange={(e) => set('openingStock', e.target.value.replace(/\D/g, ''))} /></label>}
         </div>
-        <label className="check"><input id="p-tax" type="checkbox" checked={f.taxable} onChange={(e) => set('taxable', e.target.checked)} /> GST applies</label>
+        <label className="check"><input id="p-tax" type="checkbox" checked={f.taxable} onChange={(e) => set('taxable', e.target.checked)} /> Taxable (only matters if a tax rate is set)</label>
         <label className="check"><input id="p-pts" type="checkbox" checked={f.earnsPoints} onChange={(e) => set('earnsPoints', e.target.checked)} /> Earns member points</label>
         <label className="check"><input id="p-track" type="checkbox" checked={f.trackStock} onChange={(e) => set('trackStock', e.target.checked)} /> Track stock</label>
         {p.id && <label className="check"><input id="p-active" type="checkbox" checked={f.active} onChange={(e) => set('active', e.target.checked)} /> On sale (untick to archive)</label>}

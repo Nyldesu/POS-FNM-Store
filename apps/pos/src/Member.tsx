@@ -84,7 +84,7 @@ function Register({ initialPhone, onClose, onDone }: { initialPhone: string; onC
         }
       }}>
         <label>Name<input id="reg-name" autoFocus required value={f.name} onChange={set('name')} /></label>
-        <label>Mobile<input id="reg-phone" required value={f.phone} onChange={set('phone')} inputMode="tel" placeholder="9123 4567" /></label>
+        <label>Mobile<input id="reg-phone" required value={f.phone} onChange={set('phone')} inputMode="tel" placeholder="0917 123 4567" /></label>
         <label>Email (optional)<input id="reg-email" type="email" value={f.email} onChange={set('email')} /></label>
         <label>Birthday (optional, for birthday points)<input id="reg-birthday" type="date" value={f.birthday} onChange={set('birthday')} /></label>
         <label className="check"><input id="reg-consent" type="checkbox" checked={f.marketingConsent} onChange={set('marketingConsent')} /> Customer agrees to receive promotions by SMS, WhatsApp or email</label>

@@ -64,13 +64,13 @@ r = await call('POST', '/shifts/open', { token: cashier, body: { openingFloatCen
 check('cashier opens a shift with S$100 float', r.status === 201 && r.data.expectedCashCents === 10000, r.data);
 
 console.log('Customer account');
-r = await call('POST', '/auth/customer/otp', { body: { phone: '9123 4567' } });
+r = await call('POST', '/auth/customer/otp', { body: { phone: '0917 123 4567' } });
 check('customer requests a sign-in code', r.status === 200, r.data);
 await new Promise((res) => setTimeout(res, 300));
-const code = lastOtp('+6591234567');
-r = await call('POST', '/auth/customer/verify', { body: { phone: '91234567', code: code === '000000' ? '111111' : '000000' } });
+const code = lastOtp('+639171234567');
+r = await call('POST', '/auth/customer/verify', { body: { phone: '09171234567', code: code === '000000' ? '111111' : '000000' } });
 check('wrong code is refused', r.status === 401, r.data);
-r = await call('POST', '/auth/customer/verify', { body: { phone: '91234567', code } });
+r = await call('POST', '/auth/customer/verify', { body: { phone: '+63 917 123 4567', code } });
 check('customer signs in with the right code', r.status === 200 && r.data.token, r.data);
 const customer = r.data.token;
 r = await call('GET', '/me', { token: customer });
@@ -101,15 +101,21 @@ r = await call('POST', '/sales', { token: cashier, body: { ...cart, redeemToken,
 check('sale completes with manager approval', r.status === 201 && r.data.receiptNo, r.data);
 const sale1 = r.data;
 check('change of S$27.20 recorded', sale1.payments?.[0]?.changeCents === 2720, sale1.payments);
-// GST inside 22.80 → earnable ≈ 20.92 → 20 points
-check('GST and points earned are correct', sale1.taxCents === 188 && sale1.pointsEarned === 20, { tax: sale1.taxCents, pts: sale1.pointsEarned });
-check('member balance is 500 − 300 + 20 = 220', sale1.member?.balance === 220, sale1.member);
+// No tax by default → all 22.80 earns points → 22 points
+check('no tax and points earned are correct', sale1.taxCents === 0 && sale1.pointsEarned === 22, { tax: sale1.taxCents, pts: sale1.pointsEarned });
+check('member balance is 500 − 300 + 22 = 222', sale1.member?.balance === 222, sale1.member);
 
 console.log('Split payment and stock');
-r = await call('POST', '/sales', { token: cashier, body: { lines: [{ productId: gift.id, qty: 1 }, { productId: kopi.id, qty: 2 }], payments: [{ method: 'PAYNOW', amountCents: 2000, reference: 'PN123' }, { method: 'CASH', amountCents: 400 }] } });
-check('split PayNow + cash sale', r.status === 201 && r.data.totalCents === 2360 && r.data.payments.length === 2, r.data);
+r = await call('POST', '/sales', { token: cashier, body: { lines: [{ productId: gift.id, qty: 1 }, { productId: kopi.id, qty: 2 }], payments: [{ method: 'GCASH', amountCents: 2000, reference: '1234567890' }, { method: 'CASH', amountCents: 400 }] } });
+check('split GCash + cash sale', r.status === 201 && r.data.totalCents === 2360 && r.data.payments.length === 2, r.data);
 const sale2 = r.data;
-check('gift card has no GST', sale2.taxCents === Math.round(360 * 900 / 10900), sale2.taxCents);
+check('no tax on the receipt', sale2.taxCents === 0, sale2.taxCents);
+r = await call('POST', '/sales', { token: cashier, body: { lines: [{ productId: kopi.id, qty: 1 }], payments: [{ method: 'PAYNOW', amountCents: 180 }] } });
+check('old Singapore payment methods are no longer accepted', r.status === 400, r.data);
+r = await call('POST', '/members', { token: cashier, body: { name: 'Test', phone: '9123 4567' } });
+check('an 8-digit number is not taken as a mobile', r.status === 400, r.data);
+r = await call('POST', '/members', { token: cashier, body: { name: 'Maria Santos', phone: '0918-765-4321' } });
+check('a Philippine mobile is saved as +63', r.status === 201 && r.data.phone === '•••• 4321', r.data);
 r = await call('POST', '/sales', { token: cashier, body: { lines: [{ productId: kopi.id, qty: 1 }], payments: [{ method: 'CARD', amountCents: 999 }] } });
 check('overpaying by card is refused', r.status === 400 && r.data.code === 'PAYMENT', r.data);
 r = await call('GET', '/products/lookup/BEV-001', { token: cashier });
@@ -123,7 +129,7 @@ r = await call('POST', `/sales/${sale1.id}/refunds`, { token: cashier, body: { l
 check('partial refund with approval', r.status === 201 && r.data.status === 'PARTIALLY_REFUNDED', r.data);
 const ref = r.data.refunds[0];
 check('points reversed and restored proportionally', ref.pointsReversed > 0 && ref.pointsRestored > 0, ref);
-check('member balance updated after refund', r.data.member.balance === 220 - ref.pointsReversed + ref.pointsRestored, { bal: r.data.member.balance, ref });
+check('member balance updated after refund', r.data.member.balance === 222 - ref.pointsReversed + ref.pointsRestored, { bal: r.data.member.balance, ref });
 r = await call('POST', `/sales/${sale1.id}/refunds`, { token: cashier, body: { lines: [{ saleLineId: toteLine.id, qty: 5 }], method: 'CASH', reason: 'Too many', approval: { staffCode: 'M001', pin: '2222' } } });
 check('cannot refund more than was bought', r.status === 400 && r.data.code === 'QTY', r.data);
 r = await call('POST', `/sales/${sale1.id}/refunds`, { token: cashier, body: { lines: sale1.lines.map((l) => ({ saleLineId: l.id, qty: l.productId === tote.id ? 1 : l.qty })), method: 'CASH', reason: 'Changed mind', approval: { staffCode: 'M001', pin: '2222' } } });

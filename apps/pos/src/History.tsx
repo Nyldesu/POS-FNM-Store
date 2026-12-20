@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { api } from './api';
-import { METHOD_LABEL, money, time } from './format';
+import { METHOD_LABEL, money, PAY_METHODS, time } from './format';
 import { ReceiptView } from './Receipt';
 import { Staff } from './types';
 import { Modal, useToast, useWithApproval } from './ui';
@@ -82,7 +82,7 @@ function Refund({ sale, onClose, onDone }: { sale: any; onClose: () => void; onD
         </tbody>
       </table>
       <div className="seg methods">
-        {Object.entries(METHOD_LABEL).map(([k, v]) => <button key={k} className={method === k ? 'on' : ''} onClick={() => setMethod(k)}>{v}</button>)}
+        {PAY_METHODS.map((k) => <button key={k} className={method === k ? 'on' : ''} onClick={() => setMethod(k)}>{METHOD_LABEL[k]}</button>)}
       </div>
       <label>Reason<input id="refund-reason" value={reason} onChange={(e) => setReason(e.target.value)} placeholder="e.g. Damaged, wrong size" /></label>
       {sale.member && <p className="muted small">Points earned on these items are taken back, and points used on them are returned.</p>}

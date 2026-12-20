@@ -96,7 +96,7 @@ Done. Your live database is ready.
                (Shown only once. Write it down or register another till later in Staff → Tills.)
                Then sign in with staff code ${staffCode} and your PIN.
 
-Next: add products, staff and your GST number in the back office.`);
+Next: add your products and staff in the back office.`);
   } finally {
     await pool.end();
   }

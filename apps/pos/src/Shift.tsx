@@ -59,7 +59,7 @@ export function ShiftDialog({ shift, setShift, onClose, onClosed }: { shift: Shi
       {(mode === 'CASH_IN' || mode === 'CASH_OUT') && (
         <form onSubmit={(e) => { e.preventDefault(); move(mode); }}>
           <h3>{mode === 'CASH_IN' ? 'Cash into drawer' : 'Cash out of drawer'}</h3>
-          <label>Amount (S$)<input id="cash-amount" value={amount} onChange={(e) => setAmount(e.target.value)} inputMode="decimal" autoFocus /></label>
+          <label>Amount (₱)<input id="cash-amount" value={amount} onChange={(e) => setAmount(e.target.value)} inputMode="decimal" autoFocus /></label>
           <label>Reason<input id="cash-reason" value={reason} onChange={(e) => setReason(e.target.value)} placeholder={mode === 'CASH_IN' ? 'e.g. Extra change' : 'e.g. Bank drop, petty cash: milk'} /></label>
           <div className="row end">
             <button type="button" className="ghost" onClick={() => setMode(null)}>Cancel</button>
@@ -75,7 +75,7 @@ export function ShiftDialog({ shift, setShift, onClose, onClosed }: { shift: Shi
         }}>
           <h3>Count the drawer</h3>
           <p className="muted small">Count all cash in the drawer, including the float, and enter the total.</p>
-          <label>Counted cash (S$)<input id="counted" value={amount} onChange={(e) => setAmount(e.target.value)} inputMode="decimal" autoFocus /></label>
+          <label>Counted cash (₱)<input id="counted" value={amount} onChange={(e) => setAmount(e.target.value)} inputMode="decimal" autoFocus /></label>
           <Keypad value={amount} onChange={setAmount} dot max={9} />
           <div className="row end">
             <button type="button" className="ghost" onClick={() => setMode(null)}>Cancel</button>

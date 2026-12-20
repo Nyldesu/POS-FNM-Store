@@ -22,8 +22,8 @@ async function api<T = any>(method: string, path: string, body?: unknown, token 
   return data;
 }
 
-const money = (c: number) => '$' + (c / 100).toFixed(2);
-const date = (s: string) => new Date(s).toLocaleDateString('en-SG', { day: 'numeric', month: 'short', year: 'numeric' });
+const money = (c: number) => '₱' + (c / 100).toFixed(2);
+const date = (s: string) => new Date(s).toLocaleDateString('en-PH', { day: 'numeric', month: 'short', year: 'numeric' });
 const TYPE: Record<string, string> = {
   EARN: 'Earned', BONUS: 'Bonus', REDEEM: 'Used', REFUND_REVERSE: 'Refund (earned points removed)',
   REFUND_RESTORE: 'Refund (points returned)', ADJUST: 'Adjustment', EXPIRE: 'Expired', MERGE: 'Merged',
@@ -49,8 +49,8 @@ function Login({ onIn }: { onIn: () => void }) {
       <p>Check your points, show your member QR code at the counter, and see your receipts.</p>
       {!sent ? (
         <form onSubmit={(e) => { e.preventDefault(); run(async () => { await api('POST', '/auth/customer/otp', { phone }); setSent(true); }); }}>
-          <label>Mobile number<input id="phone" value={phone} onChange={(e) => setPhone(e.target.value)} inputMode="tel" autoComplete="tel" placeholder="9123 4567" autoFocus /></label>
-          <button disabled={busy || phone.replace(/\D/g, '').length < 8}>Send me a code</button>
+          <label>Mobile number<input id="phone" value={phone} onChange={(e) => setPhone(e.target.value)} inputMode="tel" autoComplete="tel" placeholder="0917 123 4567" autoFocus /></label>
+          <button disabled={busy || phone.replace(/\D/g, '').length < 10}>Send me a code</button>
           <p className="small">Not a member yet? Sign up at the counter on your next visit.</p>
         </form>
       ) : (
@@ -109,13 +109,13 @@ function Receipts() {
       <section className="receipt">
         <button className="link" onClick={() => setOpen(null)}>← All receipts</button>
         <h3>Receipt {open.receiptNo}</h3>
-        <p className="small">{new Date(open.createdAt).toLocaleString('en-SG')}</p>
+        <p className="small">{new Date(open.createdAt).toLocaleString('en-PH')}</p>
         <ul className="rows">
           {open.lines.map((l: any) => <li key={l.id}><span>{l.qty} × {l.name}{l.refundedQty ? ` (${l.refundedQty} refunded)` : ''}</span><span>{money(l.lineTotalCents + l.pointsDiscountCents)}</span></li>)}
           {open.discountCents > 0 && <li><span>Discounts</span><span>−{money(open.discountCents)}</span></li>}
           {open.pointsDiscountCents > 0 && <li><span>Points used ({open.pointsRedeemed})</span><span>−{money(open.pointsDiscountCents)}</span></li>}
           <li className="b"><span>Total</span><span>{money(open.totalCents)}</span></li>
-          <li><span className="small">GST included</span><span className="small">{money(open.taxCents)}</span></li>
+          {open.taxCents > 0 && <li><span className="small">Tax included</span><span className="small">{money(open.taxCents)}</span></li>}
           <li><span>Points earned</span><span>+{open.pointsEarned}</span></li>
         </ul>
       </section>

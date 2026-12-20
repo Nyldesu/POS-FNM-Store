@@ -1,6 +1,6 @@
 import { NotFoundException } from '@nestjs/common';
 
-/** Store's UTC offset, used for "today" and daily reports. Singapore = +08:00. */
+/** Store's UTC offset, used for "today" and daily reports. Philippines = +08:00. */
 export const STORE_UTC_OFFSET = process.env.STORE_UTC_OFFSET ?? '+08:00';
 
 /** YYYY-MM-DD of `d` in the store's time zone. */
@@ -16,13 +16,17 @@ export function dayRange(date: string): [Date, Date] {
   return [start, new Date(start.getTime() + 86_400_000)];
 }
 
-/** Normalises a phone to E.164. 8-digit Singapore numbers get +65. */
+/**
+ * Normalises a phone to E.164. Philippine mobiles can be typed as 0917 123 4567,
+ * 917 123 4567, 63 917 123 4567 or +63 917 123 4567. Other countries need a leading +.
+ */
 export function normalisePhone(raw: string): string {
-  const s = raw.replace(/[\s()-]/g, '');
-  if (/^[3689]\d{7}$/.test(s)) return `+65${s}`;
-  if (/^65[3689]\d{7}$/.test(s)) return `+${s}`;
+  const s = raw.replace(/[\s().-]/g, '');
+  if (/^09\d{9}$/.test(s)) return `+63${s.slice(1)}`;
+  if (/^9\d{9}$/.test(s)) return `+63${s}`;
+  if (/^639\d{9}$/.test(s)) return `+${s}`;
   if (/^\+\d{8,15}$/.test(s)) return s;
-  throw new Error('Enter a valid mobile number');
+  throw new Error('Enter a valid mobile number, e.g. 0917 123 4567');
 }
 
 /** Shows only the last 4 digits, for cashiers. */
