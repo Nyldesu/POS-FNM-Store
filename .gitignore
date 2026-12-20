@@ -1,0 +1,10 @@
+node_modules
+dist
+out
+.next
+.env
+.env.*
+!.env.example
+*.log
+# Contains sign-in details and the till device key
+setup-log.txt

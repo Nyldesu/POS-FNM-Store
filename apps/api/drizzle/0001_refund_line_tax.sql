@@ -1,0 +1,1 @@
+ALTER TABLE "refund_lines" ADD COLUMN "tax_cents" integer DEFAULT 0 NOT NULL;

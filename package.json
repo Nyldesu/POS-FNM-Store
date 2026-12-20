@@ -1,0 +1,27 @@
+{
+  "name": "pos-store",
+  "private": true,
+  "version": "0.1.0",
+  "description": "POS store MVP: till, admin back office, customer membership portal",
+  "workspaces": [
+    "apps/api",
+    "apps/pos",
+    "apps/admin",
+    "apps/customer"
+  ],
+  "scripts": {
+    "db:up": "docker compose up -d db",
+    "db:migrate": "npm run db:migrate -w apps/api",
+    "db:seed": "npm run seed -w apps/api",
+    "dev:api": "npm run start:dev -w apps/api",
+    "dev:pos": "npm run dev -w apps/pos",
+    "dev:admin": "npm run dev -w apps/admin",
+    "dev:customer": "npm run dev -w apps/customer",
+    "build": "npm run build --workspaces",
+    "test": "npm test -w apps/api",
+    "bootstrap": "npm run bootstrap -w apps/api --"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

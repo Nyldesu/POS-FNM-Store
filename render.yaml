@@ -1,0 +1,31 @@
+# Render Blueprint for the POS API.
+# In Render: New → Blueprint → pick this repository. Render reads this file.
+# You'll be asked for the values marked `sync: false`.
+services:
+  - type: web
+    name: pos-api
+    runtime: node
+    region: singapore
+    plan: free # Change to "starter" (about US$7/month) so the till never waits for the server to wake up.
+    buildCommand: npm ci && npm run build -w apps/api
+    # Applies any new database changes, then starts the API.
+    startCommand: npm run start:prod -w apps/api
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: TRUST_PROXY
+        value: "1"
+      - key: JWT_SECRET
+        generateValue: true
+      - key: DATABASE_URL # Neon connection string (Dashboard → Connect), ending in ?sslmode=require
+        sync: false
+      - key: CORS_ORIGINS # Your three Cloudflare Pages addresses, comma-separated
+        sync: false
+      - key: STAFF_TOKEN_TTL
+        value: 12h
+      - key: CUSTOMER_TOKEN_TTL
+        value: 30d
+      # Optional, add later under Environment: TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, TWILIO_FROM
+      # for real SMS / WhatsApp codes. Without them, codes appear in Render's Logs tab.
