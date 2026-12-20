@@ -31,7 +31,8 @@ export const users = pgTable('users', {
 export const devices = pgTable('devices', {
   id: id(),
   name: text('name').notNull(),
-  keyHash: text('key_hash').notNull().unique(), // sha256 of the key shown once at registration
+  keyHash: text('key_hash').notNull().unique(), // sha256 of the key, used to recognise the till
+  keyCipher: text('key_cipher'), // the key, encrypted with the server secret, so admins can view it again
   active: boolean('active').notNull().default(true),
   lastSeenAt: ts('last_seen_at'),
   createdAt: createdAt(),
@@ -243,7 +244,7 @@ export const parkedSales = pgTable('parked_sales', {
 export const shifts = pgTable('shifts', {
   id: id(),
   userId: uuid('user_id').notNull().references(() => users.id),
-  deviceId: uuid('device_id').references(() => devices.id),
+  deviceId: uuid('device_id').references(() => devices.id, { onDelete: 'set null' }), // kept when a till is deleted
   openingFloatCents: integer('opening_float_cents').notNull(),
   expectedCashCents: integer('expected_cash_cents'),
   countedCashCents: integer('counted_cash_cents'),

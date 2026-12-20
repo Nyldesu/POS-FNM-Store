@@ -99,29 +99,71 @@ function Editor({ u, onClose, onSaved }: { u: any; onClose: () => void; onSaved:
 function Devices() {
   const list = useLoad(() => api('GET', '/devices'));
   const [name, setName] = useState('');
-  const [key, setKey] = useState<{ name: string; deviceKey: string } | null>(null);
+  const [shown, setShown] = useState<{ id: string; name: string; deviceKey: string } | null>(null);
+  const [confirm, setConfirm] = useState<{ id: string; name: string; action: 'newKey' | 'delete' } | null>(null);
+  const [err, setErr] = useState('');
+  const [copied, setCopied] = useState(false);
+  const run = async (f: () => Promise<unknown>) => {
+    setErr('');
+    try { await f(); } catch (e) { setErr((e as Error).message); }
+  };
+  const show = (k: { id: string; name: string; deviceKey: string }) => { setShown(k); setCopied(false); };
   return (
     <section className="panel">
       <h2>Tills</h2>
-      <p className="muted small">Staff can only sign in with a PIN on a registered till. Register a till, then type its key into the till's setup screen.</p>
-      <table className="table">
-        <thead><tr><th>Till</th><th>Registered</th><th>Last used</th><th></th></tr></thead>
-        <tbody>
-          {list.data?.map((dv: any) => (
-            <tr key={dv.id} className={dv.active ? '' : 'faded'}>
-              <td>{dv.name}</td><td>{d(dv.createdAt)}</td><td>{dt(dv.lastSeenAt)}</td>
-              <td className="r"><button onClick={async () => { await api('PATCH', `/devices/${dv.id}`, { active: !dv.active }); list.reload(); }}>{dv.active ? 'Revoke' : 'Re-activate'}</button></td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      <form className="row" onSubmit={async (e) => { e.preventDefault(); setKey(await api('POST', '/devices', { name })); setName(''); list.reload(); }}>
+      <p className="muted small">Staff can only sign in with a PIN on a registered till. Register a till, then type its key into the till's setup screen. You can view a till's key again here at any time.</p>
+      <Err msg={err} />
+      {shown && (
+        <div className="warn">
+          Key for <strong>{shown.name}</strong>: <code className="key">{shown.deviceKey}</code>{' '}
+          <button className="ghost small" onClick={async () => { try { await navigator.clipboard.writeText(shown.deviceKey); setCopied(true); } catch { /* copy not allowed */ } }}>{copied ? 'Copied' : 'Copy'}</button>{' '}
+          <button className="ghost small" onClick={() => setShown(null)}>Hide</button>
+          <br /><span className="small">Keep it private: anyone with this key and a staff PIN can use the till.</span>
+        </div>
+      )}
+      {confirm && (
+        <div className="warn">
+          {confirm.action === 'newKey'
+            ? <>Replace the key for <strong>{confirm.name}</strong>? The old key stops working straight away, so the till will ask for the new one.</>
+            : <>Delete <strong>{confirm.name}</strong>? It can no longer be used. Its past shifts and sales stay in your reports.</>}
+          <div className="row">
+            <button className="ghost" onClick={() => setConfirm(null)}>Cancel</button>
+            <button className="danger" onClick={() => run(async () => {
+              if (confirm.action === 'newKey') show(await api('POST', `/devices/${confirm.id}/new-key`));
+              else { await api('DELETE', `/devices/${confirm.id}`); if (shown?.id === confirm.id) setShown(null); }
+              setConfirm(null);
+              list.reload();
+            })}>{confirm.action === 'newKey' ? 'Replace key' : 'Delete till'}</button>
+          </div>
+        </div>
+      )}
+      <div className="scroll">
+        <table className="table">
+          <thead><tr><th>Till</th><th>Registered</th><th>Last used</th><th></th></tr></thead>
+          <tbody>
+            {list.data?.map((dv: any) => (
+              <tr key={dv.id} className={dv.active ? '' : 'faded'}>
+                <td>{dv.name}{!dv.active && <small className="muted"> (revoked)</small>}</td><td>{d(dv.createdAt)}</td><td>{dt(dv.lastSeenAt)}</td>
+                <td className="r">
+                  <div className="row end" style={{ margin: 0 }}>
+                    {dv.keyViewable
+                      ? <button onClick={() => run(async () => show(await api('GET', `/devices/${dv.id}/key`)))}>Show key</button>
+                      : <span className="muted small" title="Registered before keys could be viewed">Key hidden</span>}
+                    <button onClick={() => { setErr(''); setConfirm({ id: dv.id, name: dv.name, action: 'newKey' }); }}>New key</button>
+                    <button onClick={() => run(async () => { await api('PATCH', `/devices/${dv.id}`, { active: !dv.active }); list.reload(); })}>{dv.active ? 'Revoke' : 'Re-activate'}</button>
+                    <button className="danger" onClick={() => { setErr(''); setConfirm({ id: dv.id, name: dv.name, action: 'delete' }); }}>Delete</button>
+                  </div>
+                </td>
+              </tr>
+            ))}
+            {list.data && !list.data.length && <tr><td colSpan={4} className="muted">No tills yet.</td></tr>}
+          </tbody>
+        </table>
+      </div>
+      <form className="row" onSubmit={(e) => { e.preventDefault(); run(async () => { show(await api('POST', '/devices', { name })); setName(''); list.reload(); }); }}>
         <input id="till-name" value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Counter 2" />
         <button disabled={!name.trim()}>Register till</button>
       </form>
-      {key && (
-        <p className="warn">Key for <strong>{key.name}</strong>: <code className="key">{key.deviceKey}</code><br />It is shown only once. Enter it on the till now.</p>
-      )}
     </section>
   );
 }

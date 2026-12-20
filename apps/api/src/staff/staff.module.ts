@@ -1,13 +1,13 @@
-import { BadRequestException, Body, Controller, Get, Module, Param, ParseUUIDPipe, Patch, Post } from '@nestjs/common';
-import { desc, eq } from 'drizzle-orm';
+import { BadRequestException, Body, Controller, Delete, Get, HttpCode, Module, Param, ParseUUIDPipe, Patch, Post } from '@nestjs/common';
+import { and, desc, eq, isNull, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { AuditService } from '../common/audit.service';
 import { CurrentStaff, Staff, StaffAuth } from '../common/auth';
-import { hashSecret, randomKey, sha256 } from '../common/crypto';
+import { decryptSecret, encryptSecret, hashSecret, randomKey, sha256 } from '../common/crypto';
 import { found } from '../common/util';
 import { ZodPipe } from '../common/zod.pipe';
 import { Db, InjectDb } from '../db/db.module';
-import { clockEntries, devices, users } from '../db/schema';
+import { clockEntries, devices, shifts, users } from '../db/schema';
 
 const pin = z.string().regex(/^\d{4,6}$/, 'PIN must be 4–6 digits');
 const userCreate = z.object({
@@ -96,16 +96,44 @@ export class DevicesController {
 
   @Get()
   list() {
-    return this.db.select({ id: devices.id, name: devices.name, active: devices.active, lastSeenAt: devices.lastSeenAt, createdAt: devices.createdAt })
-      .from(devices).orderBy(devices.name);
+    return this.db.select({
+      id: devices.id, name: devices.name, active: devices.active, lastSeenAt: devices.lastSeenAt, createdAt: devices.createdAt,
+      keyViewable: sql<boolean>`${devices.keyCipher} is not null`,
+    }).from(devices).orderBy(devices.name);
   }
 
-  /** Registers a till. The key is shown once: type it into the till's setup screen. */
+  /** Registers a till and returns its device key. Admins can view the key again later. */
   @Post()
   async create(@Body(new ZodPipe(deviceCreate)) b: z.infer<typeof deviceCreate>, @CurrentStaff() me: StaffAuth) {
     const key = randomKey();
-    const [d] = await this.db.insert(devices).values({ name: b.name, keyHash: sha256(key) }).returning({ id: devices.id, name: devices.name });
+    const [d] = await this.db.insert(devices).values({ name: b.name, keyHash: sha256(key), keyCipher: encryptSecret(key) })
+      .returning({ id: devices.id, name: devices.name });
     await this.audit.log({ userId: me.sub, action: 'DEVICE_REGISTERED', entity: 'device', entityId: d.id, details: { name: b.name } });
+    return { ...d, deviceKey: key };
+  }
+
+  /** Shows a till's key again. Each viewing is recorded in the audit log. */
+  @Get(':id/key')
+  async key(@Param('id', ParseUUIDPipe) id: string, @CurrentStaff() me: StaffAuth) {
+    const [d] = await this.db.select().from(devices).where(eq(devices.id, id));
+    found(d, 'Till');
+    const key = d.keyCipher ? decryptSecret(d.keyCipher) : null;
+    if (!key) {
+      throw new BadRequestException({ code: 'KEY_NOT_VIEWABLE', message: 'This till\'s key was not saved in a viewable form. Click "New key" to create one you can view.' });
+    }
+    await this.audit.log({ userId: me.sub, action: 'DEVICE_KEY_VIEWED', entity: 'device', entityId: id, details: { name: d.name } });
+    return { id: d.id, name: d.name, deviceKey: key };
+  }
+
+  /** Replaces a till's key. The old key stops working immediately. */
+  @Post(':id/new-key')
+  @HttpCode(200)
+  async newKey(@Param('id', ParseUUIDPipe) id: string, @CurrentStaff() me: StaffAuth) {
+    const key = randomKey();
+    const [d] = await this.db.update(devices).set({ keyHash: sha256(key), keyCipher: encryptSecret(key) }).where(eq(devices.id, id))
+      .returning({ id: devices.id, name: devices.name });
+    found(d, 'Till');
+    await this.audit.log({ userId: me.sub, action: 'DEVICE_KEY_REPLACED', entity: 'device', entityId: id, details: { name: d.name } });
     return { ...d, deviceKey: key };
   }
 
@@ -115,6 +143,18 @@ export class DevicesController {
     found(d, 'Device');
     await this.audit.log({ userId: me.sub, action: 'DEVICE_UPDATED', entity: 'device', entityId: id, details: b });
     return d;
+  }
+
+  /** Deletes a till. Its past shifts and sales stay in the reports. Not allowed while a shift is open on it. */
+  @Delete(':id')
+  async remove(@Param('id', ParseUUIDPipe) id: string, @CurrentStaff() me: StaffAuth) {
+    const [d] = await this.db.select({ id: devices.id, name: devices.name }).from(devices).where(eq(devices.id, id));
+    found(d, 'Till');
+    const [open] = await this.db.select({ id: shifts.id }).from(shifts).where(and(eq(shifts.deviceId, id), isNull(shifts.closedAt)));
+    if (open) throw new BadRequestException({ code: 'SHIFT_OPEN', message: 'A shift is still open on this till. Close the shift first, then delete the till.' });
+    await this.db.delete(devices).where(eq(devices.id, id));
+    await this.audit.log({ userId: me.sub, action: 'DEVICE_DELETED', entity: 'device', entityId: id, details: { name: d.name } });
+    return { ok: true };
   }
 }
 

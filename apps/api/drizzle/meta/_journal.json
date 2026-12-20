@@ -29,6 +29,13 @@
       "when": 1797734760906,
       "tag": "0003_points_per_ten_pesos",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797735534026,
+      "tag": "0004_till_keys",
+      "breakpoints": true
     }
   ]
 }

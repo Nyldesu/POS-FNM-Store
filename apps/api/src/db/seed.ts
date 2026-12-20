@@ -3,7 +3,7 @@
 import 'dotenv/config';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { Pool } from 'pg';
-import { hashSecret, randomKey, sha256 } from '../common/crypto';
+import { encryptSecret, hashSecret, randomKey, sha256 } from '../common/crypto';
 import * as s from './schema';
 
 const products: [string, string, string, number, number, string, number, boolean?][] = [
@@ -45,7 +45,7 @@ async function main() {
   ]).returning();
 
   const deviceKey = process.env.SEED_DEVICE_KEY ?? randomKey();
-  await db.insert(s.devices).values({ name: 'Counter 1', keyHash: sha256(deviceKey) });
+  await db.insert(s.devices).values({ name: 'Counter 1', keyHash: sha256(deviceKey), keyCipher: encryptSecret(deviceKey) });
 
   const catNames = [...new Set(products.map((p) => p[5]))];
   const cats = await db.insert(s.categories).values(catNames.map((name, i) => ({ name, sortOrder: i }))).returning();
