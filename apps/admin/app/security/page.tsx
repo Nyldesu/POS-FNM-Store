@@ -19,7 +19,7 @@ export default function Security() {
           <p className="ok">Two-factor sign-in is on. You'll be asked for a code from your authenticator app each time you sign in.</p>
         ) : !setup ? (
           <>
-            <p className="warn">Back-office accounts can change prices, staff and points, so protect yours with a second step.</p>
+            <p className="warn">Admin Accounts can change prices, staff and points, so protect yours with a second step.</p>
             <button className="primary" onClick={async () => { try { setSetup(await api('POST', '/auth/staff/totp/setup')); } catch (e) { setErr((e as Error).message); } }}>Set up now</button>
           </>
         ) : (

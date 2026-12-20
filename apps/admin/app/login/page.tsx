@@ -24,7 +24,7 @@ export default function Login() {
           router.replace(r.totpEnabled ? '/' : '/security');
         } catch (e2) { setErr((e2 as Error).message); } finally { setBusy(false); }
       }}>
-        <h1>Back office</h1>
+        <h1>FNM ADMIN</h1>
         <p className="muted">For managers and admins. Cashiers sign in at the till with their PIN.</p>
         {!needTotp ? (
           <>

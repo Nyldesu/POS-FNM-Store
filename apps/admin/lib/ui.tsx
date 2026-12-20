@@ -31,7 +31,7 @@ export function Shell({ title, children, actions }: { title: string; children: R
   return (
     <div className="shell">
       <aside>
-        <div className="brand">Back office</div>
+        <div className="brand">Hello, {user.name}</div>
         <nav>
           {NAV.filter((n) => isAdmin || !n.admin).map((n) => (
             <Link key={n.href} href={n.href} className={(path.replace(/\/+$/, '') || '/') === n.href ? 'on' : ''}>{n.label}</Link>

@@ -18,7 +18,7 @@ export default function Staff() {
     <Shell title="Staff" actions={<button className="primary" onClick={() => setEdit({})}>Add staff</button>}>
       <Err msg={list.error} />
       <table className="table">
-        <thead><tr><th>Name</th><th>Staff code</th><th>Role</th><th>Back-office email</th><th>2-step</th><th>Status</th></tr></thead>
+        <thead><tr><th>Name</th><th>Staff code</th><th>Role</th><th>Email</th><th>2-step</th><th>Status</th></tr></thead>
         <tbody>
           {list.data?.map((u: any) => (
             <tr key={u.id} className={'click' + (u.active ? '' : ' faded')} onClick={() => setEdit(u)}>
