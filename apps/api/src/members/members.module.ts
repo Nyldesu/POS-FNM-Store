@@ -147,8 +147,8 @@ export class MembersController {
     const rows = await this.db.select({
       id: members.id, memberNo: members.memberNo, name: members.name, phone: members.phone, active: members.active,
       createdAt: members.createdAt, deletionRequestedAt: members.deletionRequestedAt, marketingConsent: members.marketingConsent,
-      balance: sql<number>`(select coalesce(sum(points),0)::int from points_ledger pl where pl.member_id = ${members.id})`,
-      totalSpendCents: sql<number>`(select coalesce(sum(total_cents),0)::int from sales s where s.member_id = ${members.id})`,
+      balance: sql<number>`(select coalesce(sum(points),0)::int from points_ledger pl where pl.member_id = "members"."id")`,
+      totalSpendCents: sql<number>`(select coalesce(sum(total_cents),0)::int from sales s where s.member_id = "members"."id")`,
     }).from(members).where(conds.length ? and(...conds) : undefined).orderBy(desc(members.createdAt)).limit(50).offset((p - 1) * 50);
     return rows;
   }

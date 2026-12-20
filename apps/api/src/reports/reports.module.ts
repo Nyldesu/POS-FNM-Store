@@ -165,8 +165,8 @@ export class ReportsController {
     const rows = await this.db.select({
       receiptNo: sales.receiptNo, createdAt: sales.createdAt, status: sales.status, cashier: users.name, memberNo: members.memberNo,
       subtotal: sales.subtotalCents, discount: sales.discountCents, points: sales.pointsDiscountCents, gst: sales.taxCents, total: sales.totalCents,
-      methods: sql<string>`(select string_agg(p.method::text || ' ' || (p.amount_cents / 100.0)::text, '; ') from payments p where p.sale_id = ${sales.id})`,
-      refunded: sql<number>`(select coalesce(sum(r.amount_cents),0)::int from refunds r where r.sale_id = ${sales.id})`,
+      methods: sql<string>`(select string_agg(p.method::text || ' ' || (p.amount_cents / 100.0)::text, '; ') from payments p where p.sale_id = "sales"."id")`,
+      refunded: sql<number>`(select coalesce(sum(r.amount_cents),0)::int from refunds r where r.sale_id = "sales"."id")`,
     }).from(sales).innerJoin(users, eq(users.id, sales.userId)).leftJoin(members, eq(members.id, sales.memberId))
       .where(and(gte(sales.createdAt, f), lt(sales.createdAt, t))).orderBy(sales.createdAt);
     const d = (c: number) => (c / 100).toFixed(2);
